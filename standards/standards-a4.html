@@ -1,0 +1,88 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>API Standards — QR codes A4</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;600;700&display=block" rel="stylesheet">
+<style>
+  /* A4 portrait, white background, for printing and display on the booth.
+     Same type system as schedule/full-a4.html. QR codes are generated into qr/*.svg. */
+  @page { size: 210mm 297mm; margin: 0; }
+  :root{
+    --bg: #fff;
+    --fg: oklch(0.2 0.02 250);
+    --muted: oklch(0.48 0.02 250);
+    --line: oklch(0.88 0.01 250);
+    --c1: #93D500; --c2: #A829E2; --c3: #002CC4; --c4: #E10098;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    --pad: 12mm;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:210mm;height:297mm;background:var(--bg);overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  body{font-family:"Space Grotesk",sans-serif;color:var(--fg)}
+  .sheet{position:relative;width:210mm;height:297mm;padding:calc(var(--pad) + 2mm) var(--pad) var(--pad);display:flex;flex-direction:column}
+
+  .band{position:absolute;left:0;right:0;top:0;height:3mm;display:flex}
+  .band span{flex:1}
+
+  .kicker{font-family:var(--mono);font-size:8pt;color:var(--muted);letter-spacing:.02em}
+  h1{margin-top:1.5mm;font-size:30pt;font-weight:700;letter-spacing:-.035em;line-height:.95}
+  .sub{margin-top:3mm;padding-bottom:4mm;border-bottom:.35mm solid var(--fg);font-size:13pt;font-weight:600;letter-spacing:-.01em;color:var(--muted)}
+
+  .grid{margin-top:7mm;flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:7mm}
+  .card{display:flex;flex-direction:column;border:.3mm solid var(--line);border-top:2mm solid var(--accent);border-radius:1.5mm;padding:6mm}
+  .card-head{display:flex;align-items:center;gap:3mm}
+  .card-head img{width:12mm;height:12mm;object-fit:contain;flex:none}
+  .card-head img.tile{background:var(--c3);border-radius:2mm;padding:1.9mm}
+  h2{font-size:19pt;font-weight:700;letter-spacing:-.025em;line-height:1}
+  .what{margin-top:2.5mm;font-size:9.5pt;color:var(--muted);line-height:1.3}
+  .qr{flex:1;display:flex;align-items:center;justify-content:center;padding:4mm 0}
+  .qr img{width:52mm;height:52mm}
+  .url{font-family:var(--mono);font-size:10pt;font-weight:600;text-align:center}
+
+  .foot{margin-top:6mm;padding-top:2.5mm;border-top:.25mm solid var(--line);display:flex;justify-content:space-between;font-family:var(--mono);font-size:8pt;color:var(--muted)}
+  .foot b{color:var(--fg);font-weight:600}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="band"><span style="background:var(--c1)"></span><span style="background:var(--c2)"></span><span style="background:var(--c3)"></span><span style="background:var(--c4)"></span></div>
+
+  <p class="kicker">OpenAPI · AsyncAPI · JSON Schema · GraphQL</p>
+  <h1>The API standards</h1>
+  <p class="sub">Open specifications that power the world's APIs. Scan to learn more.</p>
+
+  <div class="grid">
+    <article class="card" style="--accent:var(--c1)">
+      <div class="card-head"><img src="../rollup/source/openapi.svg" alt=""><h2>OpenAPI</h2></div>
+      <p class="what">Describe HTTP APIs</p>
+      <div class="qr"><img src="qr/openapi.svg" alt="QR code to openapis.org"></div>
+      <p class="url">openapis.org</p>
+    </article>
+    <article class="card" style="--accent:var(--c2)">
+      <div class="card-head"><img src="../rollup/source/asyncapi.svg" alt=""><h2>AsyncAPI</h2></div>
+      <p class="what">Describe event-driven APIs</p>
+      <div class="qr"><img src="qr/asyncapi.svg" alt="QR code to asyncapi.com"></div>
+      <p class="url">asyncapi.com</p>
+    </article>
+    <article class="card" style="--accent:var(--c3)">
+      <div class="card-head"><img class="tile" src="../rollup/source/jsonschema.svg" alt=""><h2>JSON Schema</h2></div>
+      <p class="what">Describe and validate JSON data</p>
+      <div class="qr"><img src="qr/jsonschema.svg" alt="QR code to json-schema.org"></div>
+      <p class="url">json-schema.org</p>
+    </article>
+    <article class="card" style="--accent:var(--c4)">
+      <div class="card-head"><img src="../rollup/source/graphql.svg" alt=""><h2>GraphQL</h2></div>
+      <p class="what">A query language for your API</p>
+      <div class="qr"><img src="qr/graphql.svg" alt="QR code to graphql.org"></div>
+      <p class="url">graphql.org</p>
+    </article>
+  </div>
+
+  <div class="foot">
+    <span>Support the standards: <b>api-standards.io</b></span>
+    <span>API Standards Conference · Paris</span>
+  </div>
+</div>
+</body>
+</html>
