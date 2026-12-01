@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Up next · API Standards Conference</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="../logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;600;700&display=swap">
+  <style>
+    :root {
+      color-scheme: dark;
+      --background: oklch(16% .02 250);
+      --foreground: oklch(96% .01 90);
+      --card: oklch(21% .025 250);
+      --primary: oklch(86% .17 95);
+      --muted-foreground: oklch(70% .02 250);
+      --border: oklch(100% 0 0 / .12);
+      --accent: var(--primary);
+      --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+      --display: "Space Grotesk", system-ui, sans-serif;
+      /* one unit that scales with the screen, whatever its aspect ratio */
+      --u: min(1vw, 1.78vh);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0; overflow: hidden; cursor: none;
+      background: var(--background); color: var(--foreground);
+      font-family: var(--display); line-height: 1.2;
+      background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: calc(var(--u) * 4) calc(var(--u) * 4);
+    }
+    .screen { height: 100%; display: flex; flex-direction: column; padding: calc(var(--u) * 3) calc(var(--u) * 4); gap: calc(var(--u) * 2.5); }
+
+    header { display: flex; align-items: center; justify-content: space-between; gap: calc(var(--u) * 2); }
+    .brand { display: flex; align-items: center; gap: calc(var(--u) * 1.2); font-weight: 600; font-size: calc(var(--u) * 1.8); }
+    .brand img { width: calc(var(--u) * 4); height: calc(var(--u) * 4); }
+    .brand small { display: block; font-family: var(--mono); font-weight: 400; font-size: calc(var(--u) * 1.1); color: var(--muted-foreground); }
+    .clock { font-family: var(--mono); font-weight: 600; font-size: calc(var(--u) * 4); font-variant-numeric: tabular-nums; }
+
+    main { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; padding: calc(var(--u) * 3.5) calc(var(--u) * 4); background: var(--card); border-radius: calc(var(--u) * .8); border-top: calc(var(--u) * .6) solid var(--accent); }
+    .status { display: flex; align-items: center; gap: calc(var(--u) * 1.5); margin: 0; font-family: var(--mono); font-size: calc(var(--u) * 2); color: var(--muted-foreground); }
+    .pill { padding: calc(var(--u) * .4) calc(var(--u) * 1.2); border-radius: calc(var(--u) * .4); background: var(--accent); color: var(--background); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+    .status .time { color: var(--foreground); font-weight: 600; }
+    h1 { margin: calc(var(--u) * 2.5) 0 0; font-size: calc(var(--u) * 5.6); font-weight: 700; line-height: 1.05; letter-spacing: -.02em; text-wrap: balance; }
+    h1.long { font-size: calc(var(--u) * 4.4); }
+    .speakers { margin-top: calc(var(--u) * 3.5); display: flex; flex-wrap: wrap; gap: calc(var(--u) * 3); }
+    .sp { display: flex; align-items: center; gap: calc(var(--u) * 1.5); }
+    .sp img { width: calc(var(--u) * 7); height: calc(var(--u) * 7); border-radius: 50%; object-fit: cover; background: var(--background); border: calc(var(--u) * .3) solid var(--accent); }
+    .sp .name { font-size: calc(var(--u) * 2.6); font-weight: 600; }
+    .sp .role { font-size: calc(var(--u) * 1.6); color: var(--muted-foreground); }
+    .who-text { margin-top: calc(var(--u) * 3); font-size: calc(var(--u) * 2.6); color: var(--muted-foreground); }
+
+    footer { display: flex; align-items: center; gap: calc(var(--u) * 2); font-size: calc(var(--u) * 2); min-height: calc(var(--u) * 5); }
+    footer .label { flex-shrink: 0; font-family: var(--mono); color: var(--muted-foreground); }
+    footer .label b { color: var(--foreground); }
+    footer .then { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    footer .then span { color: var(--muted-foreground); }
+    .note { font-family: var(--mono); font-size: calc(var(--u) * 1.8); color: var(--primary); margin: 0 0 calc(var(--u) * 1.5); }
+    .note:empty { display: none; }
+  </style>
+</head>
+<body>
+  <div class="screen">
+    <header>
+      <div class="brand"><img src="../logo.svg" alt=""><div>API Standards Conference<small>FOST Paris · Room Aubépine 5</small></div></div>
+      <div class="clock" id="clock">--:--</div>
+    </header>
+    <main id="main"><p class="status">Loading schedule…</p></main>
+    <footer id="footer"></footer>
+  </div>
+
+  <script>
+    (() => {
+      // A session stays on screen until GRACE minutes after its start (in case it starts late).
+      const GRACE = 10 * 60 * 1000;
+      const YEAR = 2026, OFFSET = "+01:00"; // Paris, December = CET
+      const TZ = "Europe/Paris";
+      const MONTHS = { January: 1, February: 2, March: 3, April: 4, May: 5, June: 6, July: 7, August: 8, September: 9, October: 10, November: 11, December: 12 };
+      const SITE = new URL("../", location.href);
+
+      // ?now=2026-12-01T11:05 to preview a given moment (Paris time); time then runs from there.
+      const q = new URLSearchParams(location.search).get("now");
+      const skew = q ? new Date(q + (/[zZ]|[+-]\d\d:\d\d$/.test(q) ? "" : OFFSET)) - Date.now() : 0;
+      const now = () => new Date(Date.now() + skew);
+
+      const pad = n => String(n).padStart(2, "0");
+      const esc = t => String(t).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      const hhmm = d => d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TZ });
+      const at = (y, m, d, t) => new Date(`${y}-${pad(m)}-${pad(d)}T${t}:00${OFFSET}`);
+
+      // Topic accent, matching the standards' colours on the main page.
+      const accent = title =>
+        /graphql/i.test(title) ? "#E10098" :
+        /asyncapi|event/i.test(title) ? "#A829E2" :
+        /json schema/i.test(title) ? "#4F7BFF" :
+        /openapi|arazzo|oasdiff/i.test(title) ? "#93D500" : "";
+
+      let items = [], speakers = {};
+
+      // The schedule's single source of truth is the main page: parse its agenda.
+      async function load() {
+        const res = await fetch(new URL("index.html", SITE), { cache: "no-store" });
+        if (!res.ok) throw new Error(res.status);
+        const doc = new DOMParser().parseFromString(await res.text(), "text/html");
+        const data = JSON.parse(doc.getElementById("talk-data").textContent);
+        speakers = data.speakers || {};
+        const out = [];
+        for (const day of doc.querySelectorAll("#conference .day")) {
+          const [, month, date] = day.querySelector(".date").textContent.match(/([A-Z][a-z]+)\s+(\d+)/);
+          for (const li of day.querySelectorAll(".agenda > li")) {
+            const [startT, endT] = li.querySelector("time").textContent.trim().split(/[–-]/);
+            const start = at(YEAR, MONTHS[month], +date, startT);
+            const id = li.id.replace(/^talk-/, "");
+            const session = data.sessions[id];
+            out.push({
+              start,
+              end: endT ? at(YEAR, MONTHS[month], +date, endT) : null,
+              isBreak: li.classList.contains("break"),
+              title: li.querySelector(".title").textContent.trim(),
+              who: li.querySelector(".who")?.textContent.trim() || "",
+              avatars: [...li.querySelectorAll(".avatars img")].map(i => new URL(i.getAttribute("src"), SITE).href),
+              speakers: session ? session.speakers.map(k => speakers[k]).filter(Boolean) : [],
+            });
+          }
+        }
+        out.sort((a, b) => a.start - b.start);
+        items = out;
+      }
+
+      function render() {
+        const t = now();
+        document.getElementById("clock").textContent = hhmm(t);
+        if (!items.length) return;
+
+        const talks = items.filter(i => !i.isBreak);
+        const idx = talks.findIndex(s => t < s.start.getTime() + GRACE);
+        const main = document.getElementById("main");
+        const footer = document.getElementById("footer");
+
+        if (idx === -1) {
+          document.documentElement.style.setProperty("--accent", "var(--primary)");
+          main.innerHTML = `<p class="status"><span class="pill">That's a wrap</span></p>
+            <h1>Thank you for joining the API Standards Conference!</h1>
+            <p class="who-text">Support the standards: api-standards.io</p>`;
+          footer.innerHTML = "";
+          return;
+        }
+
+        const s = talks[idx], next = talks[idx + 1];
+        const started = t >= s.start;
+        const mins = Math.ceil((s.start - t) / 60000);
+        const sameDay = d => d.toLocaleDateString("en-GB", { timeZone: TZ }) === t.toLocaleDateString("en-GB", { timeZone: TZ });
+        const dayLabel = sameDay(s.start) ? "" : s.start.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: TZ }) + " · ";
+        const range = hhmm(s.start) + (s.end ? "–" + hhmm(s.end) : "");
+
+        // Is a break going on right now (between its start and the next item)?
+        let note = "";
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i];
+          if (t >= it.start) {
+            if (it.isBreak && items[i + 1] && t < items[i + 1].start && sameDay(it.start)) note = `${it.title} · until ${hhmm(items[i + 1].start)}`;
+            break;
+          }
+        }
+
+        let status;
+        if (started) status = `<span class="pill">Now</span><span class="time">${range}</span>`;
+        else if (mins <= 60 && sameDay(s.start)) status = `<span class="pill">Up next</span><span class="time">${range}</span><span>· starts in ${mins} min</span>`;
+        else status = `<span class="pill">Up next</span><span class="time">${dayLabel}${range}</span>`;
+
+        const people = s.speakers.length ? s.speakers : [];
+        const peopleHtml = people.length
+          ? `<div class="speakers">${people.map(p => `
+              <div class="sp">
+                ${p.photo ? `<img src="${esc(new URL(p.photo, SITE).href)}" alt="">` : ""}
+                <div><div class="name">${esc(p.name)}</div>${p.role ? `<div class="role">${esc(p.role)}</div>` : ""}</div>
+              </div>`).join("")}</div>`
+          : s.who ? `<p class="who-text">${esc(s.who)}</p>` : "";
+
+        document.documentElement.style.setProperty("--accent", accent(s.title) || "var(--primary)");
+        main.innerHTML = `
+          <p class="note">${esc(note)}</p>
+          <p class="status">${status}</p>
+          <h1 class="${s.title.length > 75 ? "long" : ""}">${esc(s.title)}</h1>
+          ${peopleHtml}`;
+
+        footer.innerHTML = next
+          ? `<span class="label"><b>Then</b> · ${next.start.toDateString() === s.start.toDateString() ? "" : next.start.toLocaleDateString("en-GB", { weekday: "short", timeZone: TZ }) + " "}${hhmm(next.start)}</span>
+             <span class="then">${esc(next.title)}${next.who ? ` <span>— ${esc(next.who)}</span>` : ""}</span>`
+          : "";
+      }
+
+      async function refresh() {
+        try { await load(); } catch (e) { console.warn("schedule reload failed, keeping previous", e); }
+        render();
+      }
+
+      refresh();
+      setInterval(render, 5000);
+      setInterval(refresh, 5 * 60 * 1000); // pick up schedule edits without touching the TV
+
+      // Keep the screen awake where supported.
+      const wake = () => navigator.wakeLock?.request("screen").catch(() => {});
+      wake();
+      document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && wake());
+    })();
+  </script>
+</body>
+</html>
